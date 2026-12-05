@@ -41,7 +41,24 @@ jobs:
         with:
           gradle-version: '9.2.1'
       - name: Build and test
-        run: gradle -p "$PROJECT_DIR" build --stacktrace --no-daemon
+        shell: bash
+        run: |
+          # Alpha 1/2 use a standalone physicsTest runner instead of JUnit.
+          if grep -Eq '^mod_version=0\.1\.0-alpha\.[12]
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HandsOnly-JAR
+          path: |
+            extracted/**/build/libs/*.jar
+            !extracted/**/build/libs/*-sources.jar
+            !extracted/**/build/libs/*-dev.jar
+            !extracted/**/build/libs/*-javadoc.jar
+          if-no-files-found: error
+ "$PROJECT_DIR/gradle.properties"; then
+            gradle -p "$PROJECT_DIR" build physicsTest -x test --stacktrace --no-daemon
+          else
+            gradle -p "$PROJECT_DIR" build --stacktrace --no-daemon
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: HandsOnly-JAR
