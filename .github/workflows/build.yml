@@ -1,0 +1,53 @@
+name: Build HandsOnly JAR
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'HandsOnly-*.zip'
+      - '.github/workflows/build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract newest project ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive=$(find . -maxdepth 1 -type f -name 'HandsOnly-*.zip' ! -name 'HandsOnly-physics-core.zip' | sort -V | tail -n 1)
+          if [[ -z "$archive" ]]; then
+            echo "::error::Upload HandsOnly-0.1.0-alpha.1.zip or a newer Fabric project ZIP to the repository root."
+            exit 1
+          fi
+          mkdir -p extracted
+          unzip -q "$archive" -d extracted
+          project=$(find extracted -type f -name build.gradle -printf '%h\n' | sort | head -n 1)
+          if [[ -z "$project" ]]; then
+            echo "::error::No build.gradle found in $archive"
+            exit 1
+          fi
+          echo "PROJECT_DIR=$project" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.2.1'
+      - name: Build and test
+        run: gradle -p "$PROJECT_DIR" build --stacktrace --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HandsOnly-JAR
+          path: |
+            extracted/**/build/libs/*.jar
+            !extracted/**/build/libs/*-sources.jar
+            !extracted/**/build/libs/*-dev.jar
+            !extracted/**/build/libs/*-javadoc.jar
+          if-no-files-found: error
