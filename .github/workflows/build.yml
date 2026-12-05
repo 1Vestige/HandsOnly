@@ -45,7 +45,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if grep -Fxq 'mod_version=0.1.0-alpha.1' "$PROJECT_DIR/gradle.properties" || grep -Fxq 'mod_version=0.1.0-alpha.2' "$PROJECT_DIR/gradle.properties"; then
+          if grep -Fq "tasks.register('physicsTest'" "$PROJECT_DIR/build.gradle" || grep -Fq 'tasks.register("physicsTest"' "$PROJECT_DIR/build.gradle"; then
             gradle -p "$PROJECT_DIR" build physicsTest -x test --stacktrace --no-daemon
           else
             gradle -p "$PROJECT_DIR" build --stacktrace --no-daemon
