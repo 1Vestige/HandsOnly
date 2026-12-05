@@ -22,9 +22,10 @@ jobs:
           set -euo pipefail
           archive=$(find . -maxdepth 1 -type f -name 'HandsOnly-*.zip' ! -name 'HandsOnly-physics-core.zip' | sort -V | tail -n 1)
           if [[ -z "$archive" ]]; then
-            echo "::error::Upload HandsOnly-0.1.0-alpha.1.zip or a newer Fabric project ZIP to the repository root."
+            echo "::error::Upload a Fabric project ZIP to the repository root."
             exit 1
           fi
+          echo "Building $archive"
           mkdir -p extracted
           unzip -q "$archive" -d extracted
           project=$(find extracted -type f -name build.gradle -printf '%h\n' | sort | head -n 1)
@@ -43,18 +44,8 @@ jobs:
       - name: Build and test
         shell: bash
         run: |
-          # Alpha 1/2 use a standalone physicsTest runner instead of JUnit.
-          if grep -Eq '^mod_version=0\.1\.0-alpha\.[12]
-      - uses: actions/upload-artifact@v4
-        with:
-          name: HandsOnly-JAR
-          path: |
-            extracted/**/build/libs/*.jar
-            !extracted/**/build/libs/*-sources.jar
-            !extracted/**/build/libs/*-dev.jar
-            !extracted/**/build/libs/*-javadoc.jar
-          if-no-files-found: error
- "$PROJECT_DIR/gradle.properties"; then
+          set -euo pipefail
+          if grep -Fxq 'mod_version=0.1.0-alpha.1' "$PROJECT_DIR/gradle.properties" || grep -Fxq 'mod_version=0.1.0-alpha.2' "$PROJECT_DIR/gradle.properties"; then
             gradle -p "$PROJECT_DIR" build physicsTest -x test --stacktrace --no-daemon
           else
             gradle -p "$PROJECT_DIR" build --stacktrace --no-daemon
